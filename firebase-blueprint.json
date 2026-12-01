@@ -7,15 +7,15 @@
       "properties": {
         "authorUid": {
           "type": "string",
-          "description": "Authenticated Firebase UID of the user who submitted this evaluation.",
+          "description": "Authenticated Firebase UID of the submitter, or 'anonymous' when submitted without sign-in.",
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
         "authorEmail": {
           "type": "string",
-          "format": "email",
-          "description": "Verified email address of the authenticated submitter.",
+          "description": "Verified email address of the authenticated submitter, or empty string when submitted anonymously.",
+          "minLength": 0,
           "maxLength": 200
         },
         "fullName": {
@@ -27,7 +27,7 @@
         "year": {
           "type": "string",
           "description": "Evaluation year label.",
-          "minLength": 4,
+          "minLength": 1,
           "maxLength": 10
         },
         "submittedAt": {
@@ -109,7 +109,7 @@
       "schema": {
         "$ref": "#/entities/Evaluation"
       },
-      "description": "Individual self-evaluation documents owned by authorUid and readable by owner or admin."
+      "description": "Individual self-evaluation documents creatable anonymously or authenticated, immutable after creation, and readable only by owner or admin."
     },
     "/admins/{adminUid}": {
       "schema": {

@@ -218,10 +218,10 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             ) : (
               <>
                 <p className="font-display text-sm font-bold text-slate-900">
-                  Connexion à la base de données en ligne
+                  Consulter tous les bilans en ligne
                 </p>
                 <p className="mt-0.5 text-xs text-slate-600">
-                  Connectez-vous avec votre compte Google pour synchroniser et consulter les évaluations enregistrées dans Firestore.
+                  Chaque évaluation validée est enregistrée automatiquement en base de données. Connectez-vous avec le compte Google administrateur pour afficher les bilans de tous les appareils.
                 </p>
               </>
             )}

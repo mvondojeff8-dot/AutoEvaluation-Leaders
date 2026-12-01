@@ -33,7 +33,7 @@ function sanitizeDocId(rawId: string): string {
 
 export async function saveEvaluationToFirestore(
   evaluation: CompletedEvaluation,
-  user: User
+  user: User | null
 ): Promise<string> {
   const docId = sanitizeDocId(evaluation.id);
   const path = `evaluations/${docId}`;
@@ -61,9 +61,11 @@ export async function saveEvaluationToFirestore(
     evaluation.axisScores.map((a) => [a.axis.id, a.score])
   );
 
+  const isVerifiedAuth = Boolean(user && user.emailVerified && user.email);
+
   const payload = {
-    authorUid: user.uid.slice(0, 128),
-    authorEmail: (user.email || '').slice(0, 200),
+    authorUid: isVerifiedAuth ? user!.uid.slice(0, 128) : 'anonymous',
+    authorEmail: isVerifiedAuth ? (user!.email || '').slice(0, 200) : '',
     fullName: evaluation.profile.fullName.trim().slice(0, 120) || 'Responsable',
     year: (evaluation.profile.year.trim() || '2026').slice(0, 10),
     submittedAt: evaluation.submittedAt.slice(0, 40),

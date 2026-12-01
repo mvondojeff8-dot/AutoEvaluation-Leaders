@@ -87,6 +87,27 @@ service cloud.firestore {
         isOptionalBoundedText(openResponses, 'O2', 4000);
     }
 
+    function isValidIdentity(data) {
+      return (
+        isSignedIn() &&
+        data.authorUid is string &&
+        data.authorUid == request.auth.uid &&
+        data.authorUid.size() >= 1 &&
+        data.authorUid.size() <= 128 &&
+        data.authorUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.authorEmail is string &&
+        data.authorEmail == request.auth.token.email &&
+        data.authorEmail.size() >= 3 &&
+        data.authorEmail.size() <= 200
+      ) || (
+        !isSignedIn() &&
+        data.authorUid is string &&
+        data.authorUid == 'anonymous' &&
+        data.authorEmail is string &&
+        data.authorEmail == ''
+      );
+    }
+
     function isValidEvaluation(data) {
       return data.keys().hasAll([
         'authorUid',
@@ -118,20 +139,12 @@ service cloud.firestore {
         'openResponses',
         'createdAt'
       ]) &&
-      data.authorUid is string &&
-      data.authorUid == request.auth.uid &&
-      data.authorUid.size() >= 1 &&
-      data.authorUid.size() <= 128 &&
-      data.authorUid.matches('^[a-zA-Z0-9_\\-]+$') &&
-      data.authorEmail is string &&
-      data.authorEmail == request.auth.token.email &&
-      data.authorEmail.size() >= 3 &&
-      data.authorEmail.size() <= 200 &&
+      isValidIdentity(data) &&
       data.fullName is string &&
       data.fullName.size() >= 1 &&
       data.fullName.size() <= 120 &&
       data.year is string &&
-      data.year.size() >= 4 &&
+      data.year.size() >= 1 &&
       data.year.size() <= 10 &&
       data.submittedAt is string &&
       data.submittedAt.size() >= 10 &&
@@ -170,8 +183,7 @@ service cloud.firestore {
         (existing().authorUid == request.auth.uid || isAdmin());
       allow list: if isSignedIn() &&
         (resource.data.authorUid == request.auth.uid || isBootstrappedAdmin());
-      allow create: if isSignedIn() && isValidId(evaluationId) &&
-        isValidEvaluation(incoming());
+      allow create: if isValidId(evaluationId) && isValidEvaluation(incoming());
       allow update: if false;
       allow delete: if isSignedIn() && isValidId(evaluationId) &&
         (existing().authorUid == request.auth.uid || isAdmin());

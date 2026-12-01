@@ -239,15 +239,13 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
         <div className="flex items-center gap-2.5 text-xs text-slate-700">
           <Cloud className="h-4 w-4 shrink-0 text-[#0F294A]" aria-hidden="true" />
           {cloudSaveStatus === 'saved' && (
-            <span>Bilan enregistré dans la base de données Firestore.</span>
+            <span>Bilan enregistré automatiquement dans la base de données.</span>
           )}
           {cloudSaveStatus === 'saving' && (
-            <span>Enregistrement en cours dans la base de données...</span>
+            <span>Enregistrement automatique dans la base de données...</span>
           )}
           {cloudSaveStatus === 'needs-auth' && (
-            <span>
-              Connectez-vous avec Google pour enregistrer ce bilan dans la base de données en ligne.
-            </span>
+            <span>Bilan prêt à être synchronisé dans la base de données en ligne.</span>
           )}
           {cloudSaveStatus === 'error' && (
             <span className="text-red-700">
@@ -260,7 +258,9 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           )}
         </div>
 
-        {(cloudSaveStatus === 'needs-auth' || cloudSaveStatus === 'error') && (
+        {(cloudSaveStatus === 'needs-auth' ||
+          cloudSaveStatus === 'error' ||
+          cloudSaveStatus === 'idle') && (
           <button
             type="button"
             onClick={() => void onSaveToCloud(evaluation)}
@@ -268,9 +268,9 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           >
             <CloudUpload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
-              {cloudSaveStatus === 'needs-auth'
-                ? 'Connexion Google & Sauvegarder'
-                : 'Réessayer la sauvegarde'}
+              {cloudSaveStatus === 'error'
+                ? 'Réessayer la sauvegarde'
+                : 'Enregistrer dans la base de données'}
             </span>
           </button>
         )}

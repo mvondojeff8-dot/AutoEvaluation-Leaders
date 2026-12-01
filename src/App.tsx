@@ -217,17 +217,8 @@ export default function App() {
   };
 
   const persistEvaluationToCloud = useCallback(
-    async (evaluation: CompletedEvaluation, userOverride?: User) => {
-      let targetUser = userOverride ?? currentUser;
-      if (!targetUser) {
-        try {
-          const cred = await signInWithPopup(auth, googleProvider);
-          targetUser = cred.user;
-        } catch {
-          setCloudSaveStatus('needs-auth');
-          return;
-        }
-      }
+    async (evaluation: CompletedEvaluation, userOverride?: User | null) => {
+      const targetUser = userOverride !== undefined ? userOverride : currentUser;
 
       setCloudSaveStatus('saving');
       setCloudSaveError(null);
@@ -257,12 +248,7 @@ export default function App() {
     setCurrentView('results');
     scrollInstantTop();
 
-    if (currentUser) {
-      void persistEvaluationToCloud(completed, currentUser);
-    } else {
-      setCloudSaveStatus('needs-auth');
-      setCloudSaveError(null);
-    }
+    void persistEvaluationToCloud(completed, currentUser);
   };
 
   const handleSignInGoogle = async () => {
@@ -286,11 +272,7 @@ export default function App() {
     setActiveResult(evaluation);
     setAutoExportPending(false);
     setCloudSaveStatus(
-      cloudEvaluations.some((ev) => ev.id === evaluation.id)
-        ? 'saved'
-        : currentUser
-        ? 'needs-auth'
-        : 'idle'
+      cloudEvaluations.some((ev) => ev.id === evaluation.id) ? 'saved' : 'idle'
     );
     setCurrentView('results');
     scrollInstantTop();
