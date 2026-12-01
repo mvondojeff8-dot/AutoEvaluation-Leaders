@@ -48,12 +48,12 @@ export function generateEvaluationPdf(
   const contentWidth = pageWidth - marginX * 2;
   const bottomMargin = 18;
 
-  const NAVY: [number, number, number] = [30, 58, 138];
-  const BRONZE: [number, number, number] = [154, 91, 19];
-  const CHARCOAL: [number, number, number] = [28, 25, 23];
-  const MUTED: [number, number, number] = [87, 83, 78];
-  const PAPER_SOFT: [number, number, number] = [247, 244, 238];
-  const BORDER_STONE: [number, number, number] = [214, 206, 190];
+  const NAVY: [number, number, number] = [15, 41, 74];
+  const GOLD: [number, number, number] = [198, 146, 44];
+  const CHARCOAL: [number, number, number] = [15, 23, 42];
+  const MUTED: [number, number, number] = [71, 85, 105];
+  const PAPER_SOFT: [number, number, number] = [248, 250, 252];
+  const BORDER_STONE: [number, number, number] = [226, 232, 240];
 
   let y = 0;
 
@@ -68,21 +68,21 @@ export function generateEvaluationPdf(
   doc.setFillColor(...NAVY);
   doc.rect(0, 0, pageWidth, 34, 'F');
 
-  doc.setFillColor(...BRONZE);
-  doc.rect(0, 34, pageWidth, 1.2, 'F');
+  doc.setFillColor(...GOLD);
+  doc.rect(0, 34, pageWidth, 1.4, 'F');
 
-  doc.setTextColor(226, 232, 240);
+  doc.setTextColor(229, 184, 92);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.text(
-    sanitizePdfText("BILAN ANNUEL D'AUTO-ÉVALUATION SPIRITUELLE & LEADERSHIP"),
+    sanitizePdfText('IMPACT CENTRE CHRÉTIEN · JE FAIS MON ÉVALUATION'),
     marginX,
     12
   );
 
   doc.setTextColor(255, 255, 255);
-  doc.setFont('times', 'bold');
-  doc.setFontSize(18);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(17);
   doc.text(
     sanitizePdfText("Relevé individuel d'auto-évaluation"),
     marginX,
@@ -91,12 +91,59 @@ export function generateEvaluationPdf(
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  doc.setTextColor(219, 234, 254);
+  doc.setTextColor(203, 213, 225);
   doc.text(
-    sanitizePdfText('Croissance spirituelle, discipolat, fidélité et service'),
+    sanitizePdfText('Croissance spirituelle, discipolat, fidélité et leadership'),
     marginX,
     28.5
   );
+
+  // Embed official ICC logo on top-right if already loaded in the browser DOM
+  try {
+    const logoEl = document.querySelector<HTMLImageElement>(
+      'img[src*="logoicc2_71d98b5d.png"]'
+    );
+    if (logoEl && logoEl.complete && logoEl.naturalWidth > 0) {
+      const size = 200;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, size, size);
+        const ratio = Math.min(
+          (size - 24) / logoEl.naturalWidth,
+          (size - 24) / logoEl.naturalHeight
+        );
+        const drawW = logoEl.naturalWidth * ratio;
+        const drawH = logoEl.naturalHeight * ratio;
+        ctx.drawImage(
+          logoEl,
+          (size - drawW) / 2,
+          (size - drawH) / 2,
+          drawW,
+          drawH
+        );
+        const dataUrl = canvas.toDataURL('image/png');
+        const boxSize = 22;
+        const boxX = pageWidth - marginX - boxSize;
+        const boxY = 6;
+        doc.setFillColor(255, 255, 255);
+        doc.roundedRect(boxX, boxY, boxSize, boxSize, 2.5, 2.5, 'F');
+        doc.addImage(
+          dataUrl,
+          'PNG',
+          boxX + 1,
+          boxY + 1,
+          boxSize - 2,
+          boxSize - 2
+        );
+      }
+    }
+  } catch {
+    // Ignore logo embedding errors so PDF generation always succeeds
+  }
 
   y = 43;
 
@@ -172,7 +219,7 @@ export function generateEvaluationPdf(
   const textX = marginX + 58;
   const textW = contentWidth - 63;
 
-  doc.setTextColor(...BRONZE);
+  doc.setTextColor(...GOLD);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);
   doc.text(sanitizePdfText(evaluation.tier.label), textX, y + 10);
@@ -218,7 +265,7 @@ export function generateEvaluationPdf(
 
     y += 3;
     // Bar track
-    doc.setFillColor(235, 230, 223);
+    doc.setFillColor(226, 232, 240);
     doc.roundedRect(marginX, y, contentWidth, 3.2, 1, 1, 'F');
     // Bar fill
     const fillWidth = Math.max(0, Math.min(contentWidth, (item.score / item.maxPoints) * contentWidth));
@@ -325,7 +372,7 @@ export function generateEvaluationPdf(
         y += iLines.length * 3.8 + 1.5;
       }
 
-      doc.setDrawColor(236, 232, 224);
+      doc.setDrawColor(241, 245, 249);
       doc.setLineWidth(0.2);
       doc.line(marginX, y, marginX + contentWidth, y);
       y += 4;
@@ -359,7 +406,7 @@ export function generateEvaluationPdf(
 
     ensureSpace(boxHeight + 4);
 
-    doc.setFillColor(251, 249, 245);
+    doc.setFillColor(248, 250, 252);
     doc.setDrawColor(...BORDER_STONE);
     doc.setLineWidth(0.25);
     doc.roundedRect(marginX, y - 3, contentWidth, boxHeight, 1.5, 1.5, 'FD');
@@ -390,7 +437,7 @@ export function generateEvaluationPdf(
     doc.setFontSize(7.8);
     doc.setTextColor(...MUTED);
     doc.text(
-      sanitizePdfText('Bilan personnel & confidentiel - Accompagnement pastoral'),
+      sanitizePdfText('Impact Centre Chrétien - Bilan personnel & confidentiel'),
       marginX,
       pageHeight - 8.5
     );

@@ -15,7 +15,7 @@ import {
 } from './components/QuestionnaireView';
 import { CloudSaveStatus, ResultsView } from './components/ResultsView';
 import { AppView, TopBar } from './components/TopBar';
-import { SCORED_QUESTIONS, computeEvaluation } from './data/evaluationData';
+import { computeEvaluation } from './data/evaluationData';
 import { auth, googleProvider } from './firebase';
 import {
   deleteEvaluationFromFirestore,
@@ -166,18 +166,10 @@ export default function App() {
     );
   }, [currentUser, cloudEvaluations, localHistory]);
 
-  const answeredCount = SCORED_QUESTIONS.filter((q) => Boolean(answers[q.code])).length;
-  const hasDraft = answeredCount > 0 || profile.fullName.trim().length > 0;
-
   const handleNavigate = (view: AppView) => {
     setInitialScrollSection(null);
     setCurrentView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleStartSection = (section: 'axe1' | 'axe2' | 'axe3' | 'axe4') => {
-    setInitialScrollSection(section);
-    setCurrentView('form');
   };
 
   const handleInitialScrollHandled = useCallback(() => {
@@ -322,10 +314,9 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FBF9F5] text-[#1C1917]">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
       <TopBar
         currentView={currentView}
-        hasActiveResult={Boolean(activeResult)}
         historyCount={mergedHistory.length}
         isHistoryUnlocked={isHistoryUnlocked}
         onNavigate={handleNavigate}
@@ -334,13 +325,7 @@ export default function App() {
 
       <div className="flex-1">
         {currentView === 'intro' && (
-          <IntroSection
-            hasDraft={hasDraft}
-            answeredCount={answeredCount}
-            onStartForm={() => handleNavigate('form')}
-            onStartSection={handleStartSection}
-            onResetAndStart={handleStartNewEvaluation}
-          />
+          <IntroSection onStartForm={() => handleNavigate('form')} />
         )}
 
         {currentView === 'form' && (
@@ -395,10 +380,10 @@ export default function App() {
         )}
       </div>
 
-      <footer className="no-print border-t border-[#E6E0D4] bg-[#FBF9F5]">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-6 text-xs text-[#57534E] lg:px-10">
-          <span>
-            Je fais mon évaluation — Croissance spirituelle et leadership
+      <footer className="no-print border-t border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-6 text-xs text-slate-500 lg:px-10">
+          <span className="font-display font-semibold text-[#0F294A]">
+            Impact Centre Chrétien · Je fais mon évaluation
           </span>
           <span>Barème sur 100 points · Exportation PDF individuelle</span>
         </div>

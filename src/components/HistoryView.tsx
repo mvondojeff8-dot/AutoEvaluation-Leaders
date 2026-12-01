@@ -47,7 +47,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmClearAll, setConfirmClearAll] = useState(false);
 
-  // Change password inline state
   const [showChangePw, setShowChangePw] = useState(false);
   const [currentPw, setCurrentPw] = useState('');
   const [nextPw, setNextPw] = useState('');
@@ -113,15 +112,15 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
   return (
     <main className="mx-auto max-w-[1200px] px-6 py-10 lg:px-10 lg:py-12">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E6E0D4] pb-6 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-medium uppercase tracking-widest text-[#9A5B13]">
+          <p className="font-display text-xs font-bold uppercase tracking-widest text-[#9A6B16]">
             Registre protégé
           </p>
-          <h1 className="mt-1 font-serif text-3xl font-medium text-[#1C1917]">
+          <h1 className="mt-1 font-display text-2xl font-bold text-[#0F294A] sm:text-3xl">
             Historique des auto-évaluations
           </h1>
-          <p className="mt-1 text-sm text-[#57534E]">
+          <p className="mt-1 text-sm text-slate-600">
             {evaluations.length} évaluation{evaluations.length > 1 ? 's' : ''} enregistrée
             {evaluations.length > 1 ? 's' : ''}
             {evaluations.length > 0 && ` · Moyenne globale : ${formatScore(averageScore)} / 100`}
@@ -135,7 +134,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               setShowChangePw((prev) => !prev);
               setPwFeedback(null);
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6CEBE] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1917] transition-colors hover:bg-[#F3EFE7] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-display text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Mot de passe</span>
@@ -144,9 +143,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           <button
             type="button"
             onClick={onLockHistory}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6CEBE] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1917] transition-colors hover:bg-[#F3EFE7] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-display text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Lock className="h-3.5 w-3.5 text-[#1E3A8A]" aria-hidden="true" />
+            <Lock className="h-3.5 w-3.5 text-[#0F294A]" aria-hidden="true" />
             <span>Verrouiller</span>
           </button>
 
@@ -155,9 +154,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               <button
                 type="button"
                 onClick={() => exportEvaluationsToCsv(evaluations)}
-                className="inline-flex items-center gap-2 rounded-md border border-[#D6CEBE] bg-white px-3.5 py-2 text-xs font-semibold text-[#1C1917] transition-colors hover:bg-[#F3EFE7] whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-display text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <FileSpreadsheet className="h-4 w-4 text-[#14532D]" aria-hidden="true" />
+                <FileSpreadsheet className="h-4 w-4 text-emerald-700" aria-hidden="true" />
                 <span>Exporter CSV</span>
               </button>
 
@@ -167,7 +166,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmClearAll(true)}
-                      className="rounded-md border border-[#E6E0D4] px-3.5 py-2 text-xs font-medium text-[#57534E] transition-colors hover:border-[#9A3412] hover:text-[#9A3412] whitespace-nowrap shrink-0 cursor-pointer"
+                      className="rounded-lg border border-slate-300 px-3.5 py-2 font-display text-xs font-semibold text-slate-600 transition-colors hover:border-red-300 hover:text-red-700 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Vider
                     </button>
@@ -179,14 +178,14 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                           onClearLocalHistory();
                           setConfirmClearAll(false);
                         }}
-                        className="rounded-md bg-[#9A3412] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#7C2D12] whitespace-nowrap shrink-0 cursor-pointer"
+                        className="rounded-lg bg-red-700 px-3.5 py-2 font-display text-xs font-semibold text-white hover:bg-red-800 whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         Confirmer
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmClearAll(false)}
-                        className="rounded-md border border-[#D6CEBE] bg-white px-3 py-2 text-xs font-medium text-[#44403C] whitespace-nowrap shrink-0 cursor-pointer"
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         Annuler
                       </button>
@@ -200,32 +199,34 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       </div>
 
       {/* Firestore Database Connection Strip */}
-      <div className="mt-6 flex flex-col justify-between gap-3 rounded-lg border border-[#E6E0D4] bg-white p-5 sm:flex-row sm:items-center">
+      <div className="mt-6 flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,41,74,0.04)] sm:flex-row sm:items-center">
         <div className="flex items-start gap-3">
-          <Cloud className="mt-0.5 h-5 w-5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+          <Cloud className="mt-0.5 h-5 w-5 shrink-0 text-[#0F294A]" aria-hidden="true" />
           <div>
             {currentUser ? (
               <>
-                <p className="text-sm font-semibold text-[#1C1917]">
+                <p className="font-display text-sm font-bold text-slate-900">
                   Base de données Firestore connectée
                 </p>
-                <p className="mt-0.5 text-xs text-[#57534E]">
+                <p className="mt-0.5 text-xs text-slate-600">
                   Compte : {currentUser.email}
-                  {isAdminUser ? ' · Accès administrateur (tous les bilans)' : ' · Vos bilans personnels'}
+                  {isAdminUser
+                    ? ' · Accès administrateur (tous les bilans)'
+                    : ' · Vos bilans personnels'}
                 </p>
               </>
             ) : (
               <>
-                <p className="text-sm font-semibold text-[#1C1917]">
+                <p className="font-display text-sm font-bold text-slate-900">
                   Connexion à la base de données en ligne
                 </p>
-                <p className="mt-0.5 text-xs text-[#57534E]">
+                <p className="mt-0.5 text-xs text-slate-600">
                   Connectez-vous avec votre compte Google pour synchroniser et consulter les évaluations enregistrées dans Firestore.
                 </p>
               </>
             )}
             {cloudError && (
-              <p className="mt-1 text-xs font-medium text-[#9A3412]">{cloudError}</p>
+              <p className="mt-1 text-xs font-medium text-red-700">{cloudError}</p>
             )}
           </div>
         </div>
@@ -235,7 +236,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             <button
               type="button"
               onClick={() => void onSignOutGoogle()}
-              className="inline-flex items-center gap-2 rounded-md border border-[#D6CEBE] bg-white px-4 py-2 text-xs font-medium text-[#1C1917] transition-colors hover:bg-[#F3EFE7] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 font-display text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Déconnexion</span>
@@ -244,9 +245,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             <button
               type="button"
               onClick={() => void onSignInGoogle()}
-              className="inline-flex items-center gap-2 rounded-md bg-[#1E3A8A] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#172D6B] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#0F294A] px-4 py-2 font-display text-xs font-semibold text-white transition-colors hover:bg-[#163A66] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <LogIn className="h-3.5 w-3.5 text-[#E5B85C]" aria-hidden="true" />
               <span>Connexion Google</span>
             </button>
           )}
@@ -257,16 +258,16 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       {showChangePw && (
         <form
           onSubmit={handleChangePasswordSubmit}
-          className="mt-6 rounded-lg border border-[#E6E0D4] bg-white p-5"
+          className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,41,74,0.04)]"
         >
-          <h2 className="text-sm font-semibold text-[#1C1917]">
+          <h2 className="font-display text-sm font-bold text-[#0F294A]">
             Modifier le mot de passe de l'historique
           </h2>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
             <div>
               <label
                 htmlFor="pw-current"
-                className="block text-xs font-medium text-[#57534E]"
+                className="block text-xs font-medium text-slate-600"
               >
                 Mot de passe actuel
               </label>
@@ -275,13 +276,13 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 type="password"
                 value={currentPw}
                 onChange={(e) => setCurrentPw(e.target.value)}
-                className="mt-1 w-full rounded-md border border-[#D6CEBE] px-3 py-2 text-xs text-[#1C1917] focus:border-[#1E3A8A] focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-[#0F294A] focus:outline-none"
               />
             </div>
             <div>
               <label
                 htmlFor="pw-next"
-                className="block text-xs font-medium text-[#57534E]"
+                className="block text-xs font-medium text-slate-600"
               >
                 Nouveau mot de passe
               </label>
@@ -290,13 +291,13 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 type="password"
                 value={nextPw}
                 onChange={(e) => setNextPw(e.target.value)}
-                className="mt-1 w-full rounded-md border border-[#D6CEBE] px-3 py-2 text-xs text-[#1C1917] focus:border-[#1E3A8A] focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-[#0F294A] focus:outline-none"
               />
             </div>
             <div>
               <label
                 htmlFor="pw-confirm"
-                className="block text-xs font-medium text-[#57534E]"
+                className="block text-xs font-medium text-slate-600"
               >
                 Confirmer
               </label>
@@ -305,12 +306,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 type="password"
                 value={confirmNextPw}
                 onChange={(e) => setConfirmNextPw(e.target.value)}
-                className="mt-1 w-full rounded-md border border-[#D6CEBE] px-3 py-2 text-xs text-[#1C1917] focus:border-[#1E3A8A] focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-[#0F294A] focus:outline-none"
               />
             </div>
             <button
               type="submit"
-              className="rounded-md bg-[#1E3A8A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#172D6B] whitespace-nowrap shrink-0 cursor-pointer"
+              className="rounded-lg bg-[#0F294A] px-4 py-2 font-display text-xs font-semibold text-white hover:bg-[#163A66] whitespace-nowrap shrink-0 cursor-pointer"
             >
               Enregistrer
             </button>
@@ -318,7 +319,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           {pwFeedback && (
             <p
               className={`mt-2.5 text-xs font-medium ${
-                pwFeedback.type === 'error' ? 'text-[#9A3412]' : 'text-[#14532D]'
+                pwFeedback.type === 'error' ? 'text-red-700' : 'text-emerald-700'
               }`}
             >
               {pwFeedback.text}
@@ -328,17 +329,17 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       )}
 
       {evaluations.length === 0 ? (
-        <div className="mt-10 rounded-lg border border-[#E6E0D4] bg-white px-6 py-14 text-center">
-          <h2 className="font-serif text-xl font-medium text-[#1C1917]">
+        <div className="mt-10 rounded-xl border border-slate-200 bg-white px-6 py-14 text-center shadow-[0_1px_3px_rgba(15,41,74,0.04)]">
+          <h2 className="font-display text-xl font-bold text-[#0F294A]">
             Aucune auto-évaluation enregistrée pour le moment
           </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[#57534E]">
+          <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
             Dès qu'un responsable termine son auto-évaluation, sa fiche et sa note sur 100 apparaissent ici pour consultation ou ré-exportation en PDF.
           </p>
           <button
             type="button"
             onClick={onStartNew}
-            className="mt-6 rounded-md bg-[#1E3A8A] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#172D6B] cursor-pointer"
+            className="mt-6 rounded-lg bg-[#0F294A] px-5 py-2.5 font-display text-sm font-semibold text-white transition-colors hover:bg-[#163A66] cursor-pointer"
           >
             Commencer une auto-évaluation
           </button>
@@ -347,7 +348,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         <>
           <div className="mt-6 relative max-w-md">
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
               aria-hidden="true"
             />
             <input
@@ -355,15 +356,15 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Rechercher par nom ou année..."
-              className="w-full rounded-md border border-[#D6CEBE] bg-white py-2.5 pl-10 pr-4 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1E3A8A] focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F294A] focus:outline-none"
             />
           </div>
 
-          <div className="mt-6 overflow-hidden rounded-lg border border-[#E6E0D4] bg-white">
+          <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,41,74,0.04)]">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#E6E0D4] bg-[#FBF9F5] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+                  <tr className="border-b border-slate-200 bg-slate-50 font-display text-xs font-bold uppercase tracking-wider text-slate-600">
                     <th className="px-5 py-3.5">Responsable</th>
                     <th className="px-4 py-3.5">Date</th>
                     <th className="px-4 py-3.5 text-right">Axes (35 / 30 / 20 / 15)</th>
@@ -371,7 +372,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     <th className="px-5 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6E0D4]">
+                <tbody className="divide-y divide-slate-200">
                   {filtered.map((ev) => {
                     const dateStr = new Date(ev.submittedAt).toLocaleDateString('fr-FR', {
                       day: '2-digit',
@@ -383,22 +384,22 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       .join(' · ');
 
                     return (
-                      <tr key={ev.id} className="hover:bg-[#FBF9F5]/70">
+                      <tr key={ev.id} className="hover:bg-slate-50/70">
                         <td className="px-5 py-4">
-                          <div className="font-semibold text-[#1C1917]">
+                          <div className="font-display font-bold text-slate-900">
                             {ev.profile.fullName}
                           </div>
-                          <div className="text-xs text-[#57534E]">
+                          <div className="text-xs text-slate-500">
                             Bilan {ev.profile.year}
                           </div>
                         </td>
-                        <td className="px-4 py-4 font-mono text-xs text-[#57534E] tabular-nums whitespace-nowrap">
+                        <td className="px-4 py-4 font-display text-xs text-slate-500 tabular-nums whitespace-nowrap">
                           {dateStr}
                         </td>
-                        <td className="px-4 py-4 text-right font-mono text-xs text-[#57534E] tabular-nums whitespace-nowrap">
+                        <td className="px-4 py-4 text-right font-display text-xs font-medium text-slate-500 tabular-nums whitespace-nowrap">
                           {axisScoresList}
                         </td>
-                        <td className="px-4 py-4 text-right font-mono text-base font-semibold text-[#1E3A8A] tabular-nums whitespace-nowrap">
+                        <td className="px-4 py-4 text-right font-display text-base font-extrabold text-[#0F294A] tabular-nums whitespace-nowrap">
                           {formatScore(ev.totalScore)} / 100
                         </td>
                         <td className="px-5 py-4 text-right whitespace-nowrap">
@@ -406,7 +407,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                             <button
                               type="button"
                               onClick={() => onViewEvaluation(ev)}
-                              className="inline-flex items-center gap-1.5 rounded border border-[#D6CEBE] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1C1917] hover:bg-[#F3EFE7] cursor-pointer"
+                              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-display text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                             >
                               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Voir</span>
@@ -414,16 +415,16 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                             <button
                               type="button"
                               onClick={() => generateEvaluationPdf(ev, { autoSave: true })}
-                              className="inline-flex items-center gap-1.5 rounded bg-[#1E3A8A] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#172D6B] cursor-pointer"
+                              className="inline-flex items-center gap-1.5 rounded-md bg-[#0F294A] px-2.5 py-1.5 font-display text-xs font-semibold text-white hover:bg-[#163A66] cursor-pointer"
                             >
-                              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Download className="h-3.5 w-3.5 text-[#E5B85C]" aria-hidden="true" />
                               <span>PDF</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => onDeleteEvaluation(ev.id)}
                               aria-label={`Supprimer l'évaluation de ${ev.profile.fullName}`}
-                              className="rounded border border-transparent p-1.5 text-[#78716C] hover:border-[#E6E0D4] hover:text-[#9A3412] cursor-pointer"
+                              className="rounded-md border border-transparent p-1.5 text-slate-400 hover:border-slate-200 hover:text-red-700 cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -434,7 +435,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-5 py-10 text-center text-sm text-[#57534E]">
+                      <td colSpan={5} className="px-5 py-10 text-center text-sm text-slate-500">
                         Aucun résultat ne correspond à « {searchQuery} ».
                       </td>
                     </tr>
