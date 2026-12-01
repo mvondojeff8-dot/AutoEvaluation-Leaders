@@ -212,7 +212,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                   Compte : {currentUser.email}
                   {isAdminUser
                     ? ' · Accès administrateur (tous les bilans)'
-                    : ' · Vos bilans personnels'}
+                    : ` · Compte non administrateur (connectez-vous avec ${ADMIN_EMAIL} pour voir les bilans de tous les responsables)`}
                 </p>
               </>
             ) : (
@@ -331,18 +331,34 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       {evaluations.length === 0 ? (
         <div className="mt-10 rounded-xl border border-slate-200 bg-white px-6 py-14 text-center shadow-[0_1px_3px_rgba(15,41,74,0.04)]">
           <h2 className="font-display text-xl font-bold text-[#0F294A]">
-            Aucune auto-évaluation enregistrée pour le moment
+            {currentUser
+              ? 'Aucune auto-évaluation enregistrée pour le moment'
+              : 'Aucun bilan local sur cet appareil'}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
-            Dès qu'un responsable termine son auto-évaluation, sa fiche et sa note sur 100 apparaissent ici pour consultation ou ré-exportation en PDF.
+            {currentUser
+              ? "Dès qu'un responsable termine son auto-évaluation, sa fiche et sa note sur 100 apparaissent ici pour consultation ou ré-exportation en PDF."
+              : "Les bilans validés sont enregistrés automatiquement en ligne. Connectez-vous avec votre compte Google administrateur ci-dessus pour consulter les bilans enregistrés depuis tous les téléphones et ordinateurs."}
           </p>
-          <button
-            type="button"
-            onClick={onStartNew}
-            className="mt-6 rounded-lg bg-[#0F294A] px-5 py-2.5 font-display text-sm font-semibold text-white transition-colors hover:bg-[#163A66] cursor-pointer"
-          >
-            Commencer une auto-évaluation
-          </button>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            {!currentUser && (
+              <button
+                type="button"
+                onClick={() => void onSignInGoogle()}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F294A] px-5 py-2.5 font-display text-sm font-semibold text-white transition-colors hover:bg-[#163A66] sm:w-auto cursor-pointer"
+              >
+                <LogIn className="h-4 w-4 text-[#E5B85C]" aria-hidden="true" />
+                <span>Connexion Google administrateur</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onStartNew}
+              className="w-full rounded-lg border border-slate-300 bg-white px-5 py-2.5 font-display text-sm font-semibold text-[#0F294A] transition-colors hover:bg-slate-50 sm:w-auto cursor-pointer"
+            >
+              Commencer une auto-évaluation
+            </button>
+          </div>
         </div>
       ) : (
         <>

@@ -105,9 +105,10 @@ export default function App() {
       },
       (err) => {
         const quotaMsg = formatFirestoreQuotaNotice(err);
+        const detail = err instanceof Error ? err.message : String(err);
         setCloudError(
           quotaMsg ||
-            'Accès restreint ou erreur de synchronisation avec la base de données.'
+            `Erreur de lecture Firestore : ${detail}`
         );
       }
     );
@@ -227,10 +228,11 @@ export default function App() {
         setCloudSaveStatus('saved');
       } catch (err) {
         const quotaMsg = formatFirestoreQuotaNotice(err);
+        const detail = err instanceof Error ? err.message : String(err);
         setCloudSaveStatus('error');
         setCloudSaveError(
           quotaMsg ||
-            "Erreur lors de l'enregistrement dans Firestore. Vérifiez votre connexion."
+            `Erreur Firestore lors de l'enregistrement : ${detail}`
         );
       }
     },
@@ -239,7 +241,15 @@ export default function App() {
 
   const handleSubmitEvaluation = () => {
     const completed = computeEvaluation(profile, answers, openResponses);
-    setLocalHistory((prev) => [completed, ...prev]);
+    setLocalHistory((prev) => {
+      const next = [completed, ...prev];
+      try {
+        window.localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
     setActiveResult(completed);
     setAutoExportPending(true);
     setProfile({ ...DEFAULT_PROFILE });
@@ -255,8 +265,24 @@ export default function App() {
     setCloudError(null);
     try {
       await signInWithPopup(auth, googleProvider);
-    } catch {
-      setCloudError('Connexion Google annulée ou bloquée par le navigateur.');
+    } catch (err: unknown) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
+      if (code === 'auth/unauthorized-domain') {
+        setCloudError(
+          `Domaine non autorisé dans Firebase Auth (${window.location.hostname}). Ajoutez-le dans Firebase Console > Authentication > Authorized domains.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setCloudError(
+          "Fenêtre de connexion bloquée par le navigateur. Ouvrez l'application dans un onglet normal ou autorisez les pop-ups."
+        );
+      } else {
+        setCloudError(
+          `Connexion Google annulée ou bloquée${code ? ` (${code})` : ''}.`
+        );
+      }
     }
   };
 

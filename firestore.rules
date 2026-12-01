@@ -25,7 +25,7 @@ service cloud.firestore {
     }
 
     function isBootstrappedAdmin() {
-      return isSignedIn() && request.auth.token.email == 'mvondojeff8@gmail.com';
+      return isSignedIn() && request.auth.token.email.lower() == 'mvondojeff8@gmail.com';
     }
 
     function isAdmin() {
