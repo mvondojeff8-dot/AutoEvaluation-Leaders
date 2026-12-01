@@ -1,0 +1,121 @@
+{
+  "entities": {
+    "Evaluation": {
+      "title": "Evaluation",
+      "description": "Completed annual spiritual and leadership self-evaluation record for a respondent.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the user who submitted this evaluation.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the authenticated submitter.",
+          "maxLength": 200
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full name of the leader entered in Q0.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "year": {
+          "type": "string",
+          "description": "Evaluation year label.",
+          "minLength": 4,
+          "maxLength": 10
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp of evaluation submission.",
+          "maxLength": 40
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "Computed total score out of 100."
+        },
+        "axe1Score": {
+          "type": "number",
+          "description": "Computed Axe 1 score out of 35."
+        },
+        "axe2Score": {
+          "type": "number",
+          "description": "Computed Axe 2 score out of 30."
+        },
+        "axe3Score": {
+          "type": "number",
+          "description": "Computed Axe 3 score out of 20."
+        },
+        "axe4Score": {
+          "type": "number",
+          "description": "Computed Axe 4 score out of 15."
+        },
+        "answers": {
+          "type": "object",
+          "description": "Map of the 19 scored item codes (1..15) to selected option IDs."
+        },
+        "openResponses": {
+          "type": "object",
+          "description": "Map of optional text response codes (10_titres, 10b_formations, O1, O2)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated Firestore creation timestamp."
+        }
+      },
+      "required": [
+        "authorUid",
+        "authorEmail",
+        "fullName",
+        "year",
+        "submittedAt",
+        "totalScore",
+        "axe1Score",
+        "axe2Score",
+        "axe3Score",
+        "axe4Score",
+        "answers",
+        "openResponses",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted administrator grant document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/evaluations/{evaluationId}": {
+      "schema": {
+        "$ref": "#/entities/Evaluation"
+      },
+      "description": "Individual self-evaluation documents owned by authorUid and readable by owner or admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Administrator registry managed exclusively by the bootstrapped admin."
+    }
+  }
+}

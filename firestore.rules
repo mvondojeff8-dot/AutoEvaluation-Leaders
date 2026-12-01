@@ -1,0 +1,189 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'mvondojeff8@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidOptionValue(val) {
+      return val is string && val.size() >= 2 && val.size() <= 16;
+    }
+
+    function isOptionalBoundedText(mapData, keyName, maxLen) {
+      return !(keyName in mapData) || (mapData[keyName] is string && mapData[keyName].size() <= maxLen);
+    }
+
+    function isValidAnswersMap(answers) {
+      return answers is map &&
+        answers.size() == 19 &&
+        answers.keys().hasAll([
+          '1', '2', '2b', '3', '4', '5', '6',
+          '7', '8', '9', '10', '10b', '10c',
+          '11', '12',
+          '13', '14a', '14b', '15'
+        ]) &&
+        answers.keys().hasOnly([
+          '1', '2', '2b', '3', '4', '5', '6',
+          '7', '8', '9', '10', '10b', '10c',
+          '11', '12',
+          '13', '14a', '14b', '15'
+        ]) &&
+        isValidOptionValue(answers['1']) &&
+        isValidOptionValue(answers['2']) &&
+        isValidOptionValue(answers['2b']) &&
+        isValidOptionValue(answers['3']) &&
+        isValidOptionValue(answers['4']) &&
+        isValidOptionValue(answers['5']) &&
+        isValidOptionValue(answers['6']) &&
+        isValidOptionValue(answers['7']) &&
+        isValidOptionValue(answers['8']) &&
+        isValidOptionValue(answers['9']) &&
+        isValidOptionValue(answers['10']) &&
+        isValidOptionValue(answers['10b']) &&
+        isValidOptionValue(answers['10c']) &&
+        isValidOptionValue(answers['11']) &&
+        isValidOptionValue(answers['12']) &&
+        isValidOptionValue(answers['13']) &&
+        isValidOptionValue(answers['14a']) &&
+        isValidOptionValue(answers['14b']) &&
+        isValidOptionValue(answers['15']);
+    }
+
+    function isValidOpenResponsesMap(openResponses) {
+      return openResponses is map &&
+        openResponses.size() <= 4 &&
+        openResponses.keys().hasOnly(['10_titres', '10b_formations', 'O1', 'O2']) &&
+        isOptionalBoundedText(openResponses, '10_titres', 2000) &&
+        isOptionalBoundedText(openResponses, '10b_formations', 2000) &&
+        isOptionalBoundedText(openResponses, 'O1', 4000) &&
+        isOptionalBoundedText(openResponses, 'O2', 4000);
+    }
+
+    function isValidEvaluation(data) {
+      return data.keys().hasAll([
+        'authorUid',
+        'authorEmail',
+        'fullName',
+        'year',
+        'submittedAt',
+        'totalScore',
+        'axe1Score',
+        'axe2Score',
+        'axe3Score',
+        'axe4Score',
+        'answers',
+        'openResponses',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'authorUid',
+        'authorEmail',
+        'fullName',
+        'year',
+        'submittedAt',
+        'totalScore',
+        'axe1Score',
+        'axe2Score',
+        'axe3Score',
+        'axe4Score',
+        'answers',
+        'openResponses',
+        'createdAt'
+      ]) &&
+      data.authorUid is string &&
+      data.authorUid == request.auth.uid &&
+      data.authorUid.size() >= 1 &&
+      data.authorUid.size() <= 128 &&
+      data.authorUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.authorEmail is string &&
+      data.authorEmail == request.auth.token.email &&
+      data.authorEmail.size() >= 3 &&
+      data.authorEmail.size() <= 200 &&
+      data.fullName is string &&
+      data.fullName.size() >= 1 &&
+      data.fullName.size() <= 120 &&
+      data.year is string &&
+      data.year.size() >= 4 &&
+      data.year.size() <= 10 &&
+      data.submittedAt is string &&
+      data.submittedAt.size() >= 10 &&
+      data.submittedAt.size() <= 40 &&
+      data.totalScore is number &&
+      data.totalScore >= 0 &&
+      data.totalScore <= 100 &&
+      data.axe1Score is number &&
+      data.axe1Score >= 0 &&
+      data.axe1Score <= 35 &&
+      data.axe2Score is number &&
+      data.axe2Score >= 0 &&
+      data.axe2Score <= 30 &&
+      data.axe3Score is number &&
+      data.axe3Score >= 0 &&
+      data.axe3Score <= 20 &&
+      data.axe4Score is number &&
+      data.axe4Score >= 0 &&
+      data.axe4Score <= 15 &&
+      isValidAnswersMap(data.answers) &&
+      isValidOpenResponsesMap(data.openResponses) &&
+      data.createdAt == request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'createdAt']) &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 200 &&
+        data.createdAt == request.time;
+    }
+
+    match /evaluations/{evaluationId} {
+      allow get: if isSignedIn() && isValidId(evaluationId) &&
+        (existing().authorUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.authorUid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn() && isValidId(evaluationId) &&
+        isValidEvaluation(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(evaluationId) &&
+        (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isBootstrappedAdmin() && isValidId(adminUid);
+      allow list: if false;
+      allow create: if isBootstrappedAdmin() && isValidId(adminUid) &&
+        isValidAdminUser(incoming());
+      allow update: if false;
+      allow delete: if isBootstrappedAdmin() && isValidId(adminUid);
+    }
+  }
+}

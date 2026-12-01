@@ -1,0 +1,6 @@
+{
+  "name": "Auto-évaluation spirituelle et leadership",
+  "description": "Formulaire interactif d'auto-évaluation annuelle sur 100 points pour les responsables, avec calcul de score par axe et exportation PDF automatique.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
