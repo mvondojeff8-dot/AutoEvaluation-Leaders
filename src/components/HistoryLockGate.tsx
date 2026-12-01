@@ -87,10 +87,10 @@ export const HistoryLockGate: React.FC<HistoryLockGateProps> = ({
   };
 
   return (
-    <main className="mx-auto max-w-[1200px] px-6 py-14 lg:px-10">
+    <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 sm:py-14 lg:px-10">
       <div className="mx-auto max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,41,74,0.06)]">
         <div className="h-1.5 w-full bg-[#0F294A]" />
-        <div className="p-8">
+        <div className="p-5 sm:p-8">
           <div className="flex items-center gap-2.5 font-display text-xs font-bold uppercase tracking-widest text-[#9A6B16]">
             <Lock className="h-4 w-4 text-[#0F294A]" aria-hidden="true" />
             <span>Accès restreint</span>
@@ -255,7 +255,7 @@ export const HistoryLockGate: React.FC<HistoryLockGateProps> = ({
                         <p className="mt-1 leading-relaxed">
                           Par confidentialité, la réinitialisation du verrou efface l'historique local stocké sur cet appareil.
                         </p>
-                        <div className="mt-3 flex items-center gap-2">
+                        <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                           <button
                             type="button"
                             onClick={handleResetLock}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Cloud,
@@ -40,13 +40,28 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 }) => {
   const [exportedFilename, setExportedFilename] = useState<string | null>(null);
   const [exportFailed, setExportFailed] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    const raf = window.requestAnimationFrame(() => {
+      window.scrollTo(0, 0);
+      heroRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [evaluation.id]);
 
   useEffect(() => {
     if (autoExportPending) {
-      const result = generateEvaluationPdf(evaluation, { autoSave: true });
-      setExportedFilename(result.filename);
-      setExportFailed(!result.success);
-      onAutoExportHandled();
+      const timer = window.setTimeout(() => {
+        const result = generateEvaluationPdf(evaluation, { autoSave: true });
+        setExportedFilename(result.filename);
+        setExportFailed(!result.success);
+        onAutoExportHandled();
+      }, 150);
+      return () => window.clearTimeout(timer);
     }
   }, [autoExportPending, evaluation, onAutoExportHandled]);
 
@@ -74,109 +89,29 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
   const growthAxis = sortedByPct[sortedByPct.length - 1];
 
   return (
-    <main className="mx-auto max-w-[1200px] px-6 py-10 lg:px-10 lg:py-12">
-      {/* Automatic PDF Export Notice */}
-      <div className="no-print mb-4 flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,41,74,0.04)] sm:flex-row sm:items-center">
-        <div className="flex items-start gap-3">
-          <CheckCircle2
-            className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700"
-            aria-hidden="true"
-          />
-          <div>
-            <p className="font-display text-sm font-bold text-slate-900">
-              {exportFailed
-                ? 'Le téléchargement automatique a été bloqué par le navigateur.'
-                : 'Relevé PDF généré et exporté automatiquement'}
-            </p>
-            <p className="mt-0.5 text-xs text-slate-600">
-              {exportedFilename
-                ? `Fichier : ${exportedFilename}`
-                : 'Utilisez le bouton ci-contre pour enregistrer votre relevé individuel au format PDF.'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={handleManualDownload}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0F294A] px-4 py-2 font-display text-xs font-semibold text-white transition-colors hover:bg-[#163A66] whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5 text-[#E5B85C]" aria-hidden="true" />
-            <span>Télécharger le PDF</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 font-display text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Imprimer</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Firestore Cloud Sync Strip */}
-      <div className="no-print mb-8 flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2.5 text-xs text-slate-700">
-          <Cloud className="h-4 w-4 shrink-0 text-[#0F294A]" aria-hidden="true" />
-          {cloudSaveStatus === 'saved' && (
-            <span>Bilan enregistré dans la base de données Firestore.</span>
-          )}
-          {cloudSaveStatus === 'saving' && (
-            <span>Enregistrement en cours dans la base de données...</span>
-          )}
-          {cloudSaveStatus === 'needs-auth' && (
-            <span>
-              Connectez-vous avec Google pour enregistrer ce bilan dans la base de données en ligne.
-            </span>
-          )}
-          {cloudSaveStatus === 'error' && (
-            <span className="text-red-700">
-              {cloudErrorMessage ||
-                "Impossible d'enregistrer dans la base de données pour le moment."}
-            </span>
-          )}
-          {cloudSaveStatus === 'idle' && (
-            <span>Sauvegarde locale active sur cet appareil.</span>
-          )}
-        </div>
-
-        {(cloudSaveStatus === 'needs-auth' || cloudSaveStatus === 'error') && (
-          <button
-            type="button"
-            onClick={() => void onSaveToCloud(evaluation)}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#0F294A] bg-white px-3.5 py-1.5 font-display text-xs font-semibold text-[#0F294A] transition-colors hover:bg-[#0F294A] hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <CloudUpload className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {cloudSaveStatus === 'needs-auth'
-                ? 'Connexion Google & Sauvegarder'
-                : 'Réessayer la sauvegarde'}
-            </span>
-          </button>
-        )}
-      </div>
-
-      {/* Dominant Score Hero */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,41,74,0.06)]">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-slate-50/70 px-6 py-5 sm:px-10">
+    <main className="mx-auto max-w-[1200px] px-4 py-5 sm:px-6 sm:py-10 lg:px-10 lg:py-12">
+      {/* Dominant Score Hero — First above the fold on mobile & desktop */}
+      <section
+        ref={heroRef}
+        className="scroll-mt-28 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,41,74,0.06)]"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-slate-50/70 px-5 py-4 sm:px-10 sm:py-5">
           <div>
             <p className="font-display text-xs font-bold uppercase tracking-widest text-[#9A6B16]">
               Bilan individuel · Année {evaluation.profile.year}
             </p>
-            <h1 className="mt-1 font-display text-2xl font-bold text-[#0F294A] sm:text-3xl">
+            <h1 className="mt-1 font-display text-xl font-bold text-[#0F294A] sm:text-3xl">
               {evaluation.profile.fullName}
             </h1>
-            <p className="mt-1 text-xs text-slate-500">Édité le {formattedDate}</p>
+            <p className="mt-0.5 text-xs text-slate-500">Édité le {formattedDate}</p>
           </div>
           <IccLogo className="hidden sm:inline-flex" />
         </div>
 
-        <div className="grid grid-cols-1 gap-8 p-6 sm:p-10 md:grid-cols-12 md:items-center">
+        <div className="grid grid-cols-1 gap-6 p-5 sm:gap-8 sm:p-10 md:grid-cols-12 md:items-center">
           {/* Score Radial Gauge on ICC Midnight Navy */}
-          <div className="md:col-span-4 flex flex-col items-center justify-center rounded-xl bg-[#0F294A] py-8 px-4 text-white">
-            <div className="relative h-36 w-36">
+          <div className="md:col-span-4 flex flex-col items-center justify-center rounded-xl bg-[#0F294A] py-6 px-4 text-white sm:py-8">
+            <div className="relative h-32 w-32 sm:h-36 sm:w-36">
               <svg className="h-full w-full -rotate-90" viewBox="0 0 140 140" aria-hidden="true">
                 <circle
                   cx="70"
@@ -199,7 +134,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-display text-4xl font-extrabold text-white tabular-nums">
+                <span className="font-display text-3xl font-extrabold text-white tabular-nums sm:text-4xl">
                   {formatScore(evaluation.totalScore)}
                 </span>
                 <span className="font-display text-xs font-semibold text-slate-300 tabular-nums">
@@ -207,7 +142,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                 </span>
               </div>
             </div>
-            <p className="mt-3 font-display text-xs font-bold uppercase tracking-widest text-[#E5B85C]">
+            <p className="mt-2.5 font-display text-xs font-bold uppercase tracking-widest text-[#E5B85C] sm:mt-3">
               Note globale
             </p>
           </div>
@@ -217,7 +152,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             <div className="font-display text-xs font-bold uppercase tracking-wider text-[#9A6B16]">
               Appréciation du bilan
             </div>
-            <h2 className="font-display text-2xl font-bold text-[#0F294A]">
+            <h2 className="font-display text-xl font-bold text-[#0F294A] sm:text-2xl">
               {evaluation.tier.label}
             </h2>
             <p className="text-sm leading-relaxed text-slate-700">
@@ -257,6 +192,89 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           </div>
         </div>
       </section>
+
+      {/* Automatic PDF Export Notice & Actions */}
+      <div className="no-print mt-5 flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,41,74,0.04)] sm:flex-row sm:items-center">
+        <div className="flex items-start gap-3">
+          <CheckCircle2
+            className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700"
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <p className="font-display text-sm font-bold text-slate-900">
+              {exportFailed
+                ? 'Le téléchargement automatique a été bloqué par le navigateur.'
+                : 'Relevé PDF généré et exporté automatiquement'}
+            </p>
+            <p className="mt-0.5 break-all text-xs text-slate-600">
+              {exportedFilename
+                ? `Fichier : ${exportedFilename}`
+                : 'Utilisez le bouton ci-contre pour enregistrer votre relevé individuel au format PDF.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex w-full flex-wrap items-center justify-center gap-2.5 sm:w-auto sm:justify-end sm:gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={handleManualDownload}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#0F294A] px-4 py-2.5 font-display text-xs font-semibold text-white transition-colors hover:bg-[#163A66] whitespace-nowrap sm:flex-initial sm:py-2 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5 shrink-0 text-[#E5B85C]" aria-hidden="true" />
+            <span>Télécharger le PDF</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-display text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 whitespace-nowrap sm:flex-initial sm:py-2 cursor-pointer"
+          >
+            <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Imprimer</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Firestore Cloud Sync Strip */}
+      <div className="no-print mt-3 flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-2.5 text-xs text-slate-700">
+          <Cloud className="h-4 w-4 shrink-0 text-[#0F294A]" aria-hidden="true" />
+          {cloudSaveStatus === 'saved' && (
+            <span>Bilan enregistré dans la base de données Firestore.</span>
+          )}
+          {cloudSaveStatus === 'saving' && (
+            <span>Enregistrement en cours dans la base de données...</span>
+          )}
+          {cloudSaveStatus === 'needs-auth' && (
+            <span>
+              Connectez-vous avec Google pour enregistrer ce bilan dans la base de données en ligne.
+            </span>
+          )}
+          {cloudSaveStatus === 'error' && (
+            <span className="text-red-700">
+              {cloudErrorMessage ||
+                "Impossible d'enregistrer dans la base de données pour le moment."}
+            </span>
+          )}
+          {cloudSaveStatus === 'idle' && (
+            <span>Sauvegarde locale active sur cet appareil.</span>
+          )}
+        </div>
+
+        {(cloudSaveStatus === 'needs-auth' || cloudSaveStatus === 'error') && (
+          <button
+            type="button"
+            onClick={() => void onSaveToCloud(evaluation)}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#0F294A] bg-white px-3.5 py-2 text-center font-display text-xs font-semibold text-[#0F294A] transition-colors hover:bg-[#0F294A] hover:text-white sm:w-auto sm:py-1.5 sm:whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <CloudUpload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {cloudSaveStatus === 'needs-auth'
+                ? 'Connexion Google & Sauvegarder'
+                : 'Réessayer la sauvegarde'}
+            </span>
+          </button>
+        )}
+      </div>
 
       {/* 4-Axis Breakdown Strip */}
       <section className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -393,16 +411,16 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
       </section>
 
       {/* Bottom Action Bar */}
-      <div className="no-print mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-8">
+      <div className="no-print mt-10 flex flex-col items-center justify-between gap-4 border-t border-slate-200 pt-8 text-center sm:flex-row sm:text-left">
         <p className="text-sm text-slate-600">
           Ce bilan est conservé localement et peut être synchronisé en ligne.
         </p>
         <button
           type="button"
           onClick={onStartNewEvaluation}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#0F294A] px-5 py-2.5 font-display text-sm font-semibold text-white transition-colors hover:bg-[#163A66] whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F294A] px-5 py-3 text-center font-display text-sm font-semibold text-white transition-colors hover:bg-[#163A66] sm:w-auto sm:whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <RefreshCw className="h-4 w-4 text-[#E5B85C]" aria-hidden="true" />
+          <RefreshCw className="h-4 w-4 shrink-0 text-[#E5B85C]" aria-hidden="true" />
           <span>Nouvelle auto-évaluation (utilisateur suivant)</span>
         </button>
       </div>

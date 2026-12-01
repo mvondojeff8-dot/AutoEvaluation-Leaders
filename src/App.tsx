@@ -166,10 +166,16 @@ export default function App() {
     );
   }, [currentUser, cloudEvaluations, localHistory]);
 
+  const scrollInstantTop = () => {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  };
+
   const handleNavigate = (view: AppView) => {
     setInitialScrollSection(null);
     setCurrentView(view);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollInstantTop();
   };
 
   const handleInitialScrollHandled = useCallback(() => {
@@ -186,7 +192,7 @@ export default function App() {
     setIsHistoryUnlocked(false);
     setInitialScrollSection(null);
     setCurrentView('form');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollInstantTop();
   };
 
   const handleSelectAnswer = (questionCode: string, optionId: string) => {
@@ -249,7 +255,7 @@ export default function App() {
     setAnswers({});
     setOpenResponses({});
     setCurrentView('results');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollInstantTop();
 
     if (currentUser) {
       void persistEvaluationToCloud(completed, currentUser);
@@ -287,7 +293,7 @@ export default function App() {
         : 'idle'
     );
     setCurrentView('results');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollInstantTop();
   };
 
   const handleDeleteEvaluation = async (id: string) => {
@@ -314,7 +320,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
+    <div className="min-h-screen flex flex-col overflow-x-clip bg-[#F8FAFC] text-[#0F172A]">
       <TopBar
         currentView={currentView}
         historyCount={mergedHistory.length}
@@ -381,7 +387,7 @@ export default function App() {
       </div>
 
       <footer className="no-print border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-6 text-xs text-slate-500 lg:px-10">
+        <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-2 px-4 py-6 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left lg:px-10">
           <span className="font-display font-semibold text-[#0F294A]">
             Impact Centre Chrétien · Je fais mon évaluation
           </span>

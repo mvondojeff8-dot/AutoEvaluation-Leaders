@@ -147,7 +147,7 @@ export const QuestionnaireView: React.FC<QuestionnaireViewProps> = ({
   };
 
   return (
-    <main className="mx-auto max-w-[1200px] px-6 py-8 lg:px-10 lg:py-12">
+    <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-12">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
         {/* Left Sticky Section Rail */}
         <aside className="lg:col-span-4 lg:sticky lg:top-24">
@@ -264,7 +264,7 @@ export const QuestionnaireView: React.FC<QuestionnaireViewProps> = ({
           {/* SECTION 0: Q0 IDENTIFICATION */}
           <section
             id="section-q0"
-            className={`scroll-mt-24 rounded-xl border bg-white p-6 sm:p-8 shadow-[0_1px_3px_rgba(15,41,74,0.04)] ${
+            className={`scroll-mt-28 rounded-xl border bg-white p-4 sm:p-8 shadow-[0_1px_3px_rgba(15,41,74,0.04)] ${
               validationAttempted && !profile.fullName.trim()
                 ? 'border-red-400'
                 : 'border-slate-200'
@@ -460,7 +460,7 @@ export const QuestionnaireView: React.FC<QuestionnaireViewProps> = ({
                     <fieldset
                       key={question.code}
                       id={`question-${question.code}`}
-                      className={`scroll-mt-24 rounded-xl border bg-white p-6 shadow-[0_1px_3px_rgba(15,41,74,0.04)] transition-colors ${
+                      className={`scroll-mt-28 rounded-xl border bg-white p-4 sm:p-6 shadow-[0_1px_3px_rgba(15,41,74,0.04)] transition-colors ${
                         isMissing ? 'border-red-400' : 'border-slate-200'
                       }`}
                     >
@@ -615,7 +615,7 @@ export const QuestionnaireView: React.FC<QuestionnaireViewProps> = ({
           </section>
 
           {/* Bottom Final Submission Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-6 py-5 shadow-[0_1px_3px_rgba(15,41,74,0.04)]">
+          <div className="flex flex-col items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-4 py-5 text-center shadow-[0_1px_3px_rgba(15,41,74,0.04)] sm:flex-row sm:px-6 sm:text-left">
             <div className="text-sm text-slate-600">
               <span className="font-display font-bold text-[#0F294A] tabular-nums">
                 {totalAnswered} / {SCORED_QUESTIONS.length}
@@ -626,9 +626,9 @@ export const QuestionnaireView: React.FC<QuestionnaireViewProps> = ({
             <button
               type="button"
               onClick={handleFinalSubmit}
-              className="inline-flex items-center gap-2.5 rounded-lg bg-[#0F294A] px-6 py-3 font-display text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#163A66] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
+              className="inline-flex w-full items-center justify-center gap-2.5 rounded-lg bg-[#0F294A] px-5 py-3.5 text-center font-display text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#163A66] sm:w-auto sm:px-6 sm:py-3 sm:whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F294A]"
             >
-              <FileDown className="h-4 w-4 text-[#E5B85C]" aria-hidden="true" />
+              <FileDown className="h-4 w-4 shrink-0 text-[#E5B85C]" aria-hidden="true" />
               <span>Calculer ma note (/100) et exporter le PDF</span>
             </button>
           </div>
