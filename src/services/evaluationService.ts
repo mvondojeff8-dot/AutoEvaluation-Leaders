@@ -17,6 +17,7 @@ import {
 } from '../data/evaluationData';
 import {
   OperationType,
+  auth,
   db,
   handleFirestoreError,
   isAdminEmail,
@@ -61,11 +62,14 @@ export async function saveEvaluationToFirestore(
     evaluation.axisScores.map((a) => [a.axis.id, a.score])
   );
 
-  const isVerifiedAuth = Boolean(user && user.emailVerified && user.email);
+  const effectiveUser = auth.currentUser ?? user;
+  const isVerifiedAuth = Boolean(
+    effectiveUser && effectiveUser.emailVerified && effectiveUser.email
+  );
 
   const payload = {
-    authorUid: isVerifiedAuth ? user!.uid.slice(0, 128) : 'anonymous',
-    authorEmail: isVerifiedAuth ? (user!.email || '').slice(0, 200) : '',
+    authorUid: isVerifiedAuth ? effectiveUser!.uid.slice(0, 128) : 'anonymous',
+    authorEmail: isVerifiedAuth ? (effectiveUser!.email || '').slice(0, 200) : '',
     fullName: evaluation.profile.fullName.trim().slice(0, 120) || 'Responsable',
     year: (evaluation.profile.year.trim() || '2026').slice(0, 10),
     submittedAt: evaluation.submittedAt.slice(0, 40),
@@ -184,6 +188,15 @@ export function formatFirestoreQuotaNotice(error: unknown): string | null {
     return 'Le quota quotidien gratuit Firestore a été atteint. Il sera réinitialisé demain.';
   }
   return null;
+}
+
+export function isNonRetryableFirestoreError(error: unknown): boolean {
+  const msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  return (
+    msg.includes('quota exceeded') ||
+    msg.includes('missing or insufficient permissions') ||
+    msg.includes('permission-denied')
+  );
 }
 
 export { formatScore };

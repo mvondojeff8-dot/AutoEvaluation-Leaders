@@ -1,9 +1,11 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Cloud,
   CloudUpload,
   Download,
+  Loader2,
   Printer,
   RefreshCw,
 } from 'lucide-react';
@@ -25,7 +27,7 @@ interface ResultsViewProps {
   cloudSaveStatus: CloudSaveStatus;
   cloudErrorMessage?: string | null;
   onAutoExportHandled: () => void;
-  onSaveToCloud: (evaluation: CompletedEvaluation) => Promise<void>;
+  onSaveToCloud: (evaluation: CompletedEvaluation) => Promise<unknown>;
   onStartNewEvaluation: () => void;
 }
 
@@ -95,6 +97,71 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
         ref={heroRef}
         className="scroll-mt-28 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,41,74,0.06)]"
       >
+        {/* Prominent Cloud Sync Banner right at the top so mobile users see save state immediately */}
+        <div
+          role="status"
+          aria-live="polite"
+          className={`no-print flex flex-col justify-between gap-2.5 border-b px-5 py-3 text-xs sm:flex-row sm:items-center sm:px-10 ${
+            cloudSaveStatus === 'saved'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : cloudSaveStatus === 'saving'
+              ? 'border-amber-200 bg-amber-50 text-amber-950'
+              : cloudSaveStatus === 'error'
+              ? 'border-red-200 bg-red-50 text-red-900'
+              : 'border-slate-200 bg-slate-100/80 text-slate-700'
+          }`}
+        >
+          <div className="flex items-start gap-2.5 sm:items-center">
+            {cloudSaveStatus === 'saved' && (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 sm:mt-0" aria-hidden="true" />
+            )}
+            {cloudSaveStatus === 'saving' && (
+              <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-amber-700 sm:mt-0" aria-hidden="true" />
+            )}
+            {cloudSaveStatus === 'error' && (
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700 sm:mt-0" aria-hidden="true" />
+            )}
+            {(cloudSaveStatus === 'idle' || cloudSaveStatus === 'needs-auth') && (
+              <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-[#0F294A] sm:mt-0" aria-hidden="true" />
+            )}
+
+            <span className="font-medium leading-snug">
+              {cloudSaveStatus === 'saved' &&
+                'Évaluation enregistrée dans la base de données. Vous pouvez consulter votre bilan.'}
+              {cloudSaveStatus === 'saving' &&
+                'Enregistrement dans la base de données en cours… Veuillez patienter un instant avant de quitter la page.'}
+              {cloudSaveStatus === 'error' &&
+                (cloudErrorMessage ||
+                  "Connexion interrompue : une nouvelle tentative automatique aura lieu dès que le réseau sera disponible.")}
+              {cloudSaveStatus === 'needs-auth' &&
+                'Bilan prêt à être synchronisé dans la base de données en ligne.'}
+              {cloudSaveStatus === 'idle' &&
+                'Sauvegarde locale active sur cet appareil.'}
+            </span>
+          </div>
+
+          {(cloudSaveStatus === 'error' ||
+            cloudSaveStatus === 'idle' ||
+            cloudSaveStatus === 'needs-auth') && (
+            <button
+              type="button"
+              onClick={() => void onSaveToCloud(evaluation)}
+              className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 font-display text-xs font-semibold transition-colors sm:w-auto sm:whitespace-nowrap shrink-0 cursor-pointer ${
+                cloudSaveStatus === 'error'
+                  ? 'border-red-300 bg-white text-red-800 hover:bg-red-700 hover:text-white'
+                  : 'border-[#0F294A] bg-white text-[#0F294A] hover:bg-[#0F294A] hover:text-white'
+              }`}
+            >
+              <CloudUpload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {cloudSaveStatus === 'error'
+                  ? 'Réessayer maintenant'
+                  : 'Enregistrer dans la base de données'}
+              </span>
+            </button>
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-slate-50/70 px-5 py-4 sm:px-10 sm:py-5">
           <div>
             <p className="font-display text-xs font-bold uppercase tracking-widest text-[#9A6B16]">
@@ -232,48 +299,6 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             <span>Imprimer</span>
           </button>
         </div>
-      </div>
-
-      {/* Firestore Cloud Sync Strip */}
-      <div className="no-print mt-3 flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2.5 text-xs text-slate-700">
-          <Cloud className="h-4 w-4 shrink-0 text-[#0F294A]" aria-hidden="true" />
-          {cloudSaveStatus === 'saved' && (
-            <span>Bilan enregistré automatiquement dans la base de données.</span>
-          )}
-          {cloudSaveStatus === 'saving' && (
-            <span>Enregistrement automatique dans la base de données...</span>
-          )}
-          {cloudSaveStatus === 'needs-auth' && (
-            <span>Bilan prêt à être synchronisé dans la base de données en ligne.</span>
-          )}
-          {cloudSaveStatus === 'error' && (
-            <span className="text-red-700">
-              {cloudErrorMessage ||
-                "Impossible d'enregistrer dans la base de données pour le moment."}
-            </span>
-          )}
-          {cloudSaveStatus === 'idle' && (
-            <span>Sauvegarde locale active sur cet appareil.</span>
-          )}
-        </div>
-
-        {(cloudSaveStatus === 'needs-auth' ||
-          cloudSaveStatus === 'error' ||
-          cloudSaveStatus === 'idle') && (
-          <button
-            type="button"
-            onClick={() => void onSaveToCloud(evaluation)}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#0F294A] bg-white px-3.5 py-2 text-center font-display text-xs font-semibold text-[#0F294A] transition-colors hover:bg-[#0F294A] hover:text-white sm:w-auto sm:py-1.5 sm:whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <CloudUpload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              {cloudSaveStatus === 'error'
-                ? 'Réessayer la sauvegarde'
-                : 'Enregistrer dans la base de données'}
-            </span>
-          </button>
-        )}
       </div>
 
       {/* 4-Axis Breakdown Strip */}

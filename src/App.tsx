@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   User,
   onAuthStateChanged,
@@ -20,6 +20,7 @@ import { auth, googleProvider } from './firebase';
 import {
   deleteEvaluationFromFirestore,
   formatFirestoreQuotaNotice,
+  isNonRetryableFirestoreError,
   saveEvaluationToFirestore,
   subscribeToEvaluations,
 } from './services/evaluationService';
@@ -31,7 +32,10 @@ const STORAGE_KEYS = {
   DRAFT_OPEN: 'bilan_spirituel_draft_open_v2',
   HISTORY: 'bilan_spirituel_history_v1',
   LEADERS: 'bilan_spirituel_leaders_v1',
+  PENDING_CLOUD: 'bilan_spirituel_pending_cloud_v1',
 };
+
+const MAX_AUTO_RETRIES = 6;
 
 const DEFAULT_PROFILE: RespondentProfile = {
   fullName: '',
@@ -45,6 +49,14 @@ function readStorage<T>(key: string, fallback: T): T {
     return JSON.parse(raw) as T;
   } catch {
     return fallback;
+  }
+}
+
+function writeStorage<T>(key: string, value: T): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota or private mode errors
   }
 }
 
@@ -102,12 +114,30 @@ export default function App() {
   const [localHistory, setLocalHistory] = useState<CompletedEvaluation[]>(() =>
     readStorage<CompletedEvaluation[]>(STORAGE_KEYS.HISTORY, [])
   );
+  const [pendingCloudQueue, setPendingCloudQueue] = useState<CompletedEvaluation[]>(() =>
+    readStorage<CompletedEvaluation[]>(STORAGE_KEYS.PENDING_CLOUD, [])
+  );
   const [savedLeaders, setSavedLeaders] = useState<SavedLeaderOption[]>(() =>
     readStorage<SavedLeaderOption[]>(STORAGE_KEYS.LEADERS, [])
   );
 
   const [activeResult, setActiveResult] = useState<CompletedEvaluation | null>(null);
   const [autoExportPending, setAutoExportPending] = useState(false);
+
+  const activeResultIdRef = useRef<string | null>(null);
+  const pendingQueueRef = useRef<CompletedEvaluation[]>(pendingCloudQueue);
+  const inFlightIdsRef = useRef<Set<string>>(new Set());
+  const retryCountsRef = useRef<Map<string, number>>(new Map());
+  const blockedIdsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    activeResultIdRef.current = activeResult?.id ?? null;
+  }, [activeResult]);
+
+  useEffect(() => {
+    pendingQueueRef.current = pendingCloudQueue;
+    writeStorage(STORAGE_KEYS.PENDING_CLOUD, pendingCloudQueue);
+  }, [pendingCloudQueue]);
 
   // Firebase Auth listener
   useEffect(() => {
@@ -147,43 +177,23 @@ export default function App() {
 
   // Persist drafts & local history
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.DRAFT_PROFILE, JSON.stringify(profile));
-    } catch {
-      // Ignore storage quota errors
-    }
+    writeStorage(STORAGE_KEYS.DRAFT_PROFILE, profile);
   }, [profile]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.DRAFT_ANSWERS, JSON.stringify(answers));
-    } catch {
-      // Ignore
-    }
+    writeStorage(STORAGE_KEYS.DRAFT_ANSWERS, answers);
   }, [answers]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.DRAFT_OPEN, JSON.stringify(openResponses));
-    } catch {
-      // Ignore
-    }
+    writeStorage(STORAGE_KEYS.DRAFT_OPEN, openResponses);
   }, [openResponses]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(localHistory));
-    } catch {
-      // Ignore
-    }
+    writeStorage(STORAGE_KEYS.HISTORY, localHistory);
   }, [localHistory]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.LEADERS, JSON.stringify(savedLeaders));
-    } catch {
-      // Ignore
-    }
+    writeStorage(STORAGE_KEYS.LEADERS, savedLeaders);
   }, [savedLeaders]);
 
   // Combined view of evaluations: Firestore records + any local-only records
@@ -255,48 +265,170 @@ export default function App() {
     setSavedLeaders((prev) => prev.filter((item) => item.name !== name));
   };
 
-  const persistEvaluationToCloud = useCallback(
-    async (evaluation: CompletedEvaluation, userOverride?: User | null) => {
-      const targetUser = userOverride !== undefined ? userOverride : currentUser;
+  const enqueuePendingEvaluation = useCallback((evaluation: CompletedEvaluation) => {
+    setPendingCloudQueue((prev) => {
+      if (prev.some((item) => item.id === evaluation.id)) return prev;
+      const next = [...prev, evaluation];
+      pendingQueueRef.current = next;
+      writeStorage(STORAGE_KEYS.PENDING_CLOUD, next);
+      return next;
+    });
+  }, []);
 
-      setCloudSaveStatus('saving');
-      setCloudSaveError(null);
+  const dequeuePendingEvaluation = useCallback((id: string) => {
+    retryCountsRef.current.delete(id);
+    blockedIdsRef.current.delete(id);
+    setPendingCloudQueue((prev) => {
+      if (!prev.some((item) => item.id === id)) return prev;
+      const next = prev.filter((item) => item.id !== id);
+      pendingQueueRef.current = next;
+      writeStorage(STORAGE_KEYS.PENDING_CLOUD, next);
+      return next;
+    });
+  }, []);
+
+  const persistEvaluationToCloud = useCallback(
+    async (
+      evaluation: CompletedEvaluation,
+      userOverride?: User | null,
+      options?: { isManualRetry?: boolean }
+    ): Promise<boolean> => {
+      if (inFlightIdsRef.current.has(evaluation.id)) {
+        return false;
+      }
+
+      if (options?.isManualRetry) {
+        retryCountsRef.current.delete(evaluation.id);
+        blockedIdsRef.current.delete(evaluation.id);
+      }
+
+      const targetUser = userOverride !== undefined ? userOverride : currentUser;
+      const isActive = activeResultIdRef.current === evaluation.id;
+
+      inFlightIdsRef.current.add(evaluation.id);
+      enqueuePendingEvaluation(evaluation);
+
+      if (isActive) {
+        setCloudSaveStatus('saving');
+        setCloudSaveError(null);
+      }
+
       try {
         await saveEvaluationToFirestore(evaluation, targetUser);
-        setCloudSaveStatus('saved');
+        dequeuePendingEvaluation(evaluation.id);
+        if (activeResultIdRef.current === evaluation.id) {
+          setCloudSaveStatus('saved');
+          setCloudSaveError(null);
+        }
+        return true;
       } catch (err) {
         const quotaMsg = formatFirestoreQuotaNotice(err);
-        const detail = err instanceof Error ? err.message : String(err);
-        setCloudSaveStatus('error');
-        setCloudSaveError(
-          quotaMsg ||
-            `Erreur Firestore lors de l'enregistrement : ${detail}`
-        );
+        if (isNonRetryableFirestoreError(err)) {
+          blockedIdsRef.current.add(evaluation.id);
+        } else {
+          const attempts = (retryCountsRef.current.get(evaluation.id) ?? 0) + 1;
+          retryCountsRef.current.set(evaluation.id, attempts);
+        }
+
+        if (activeResultIdRef.current === evaluation.id) {
+          setCloudSaveStatus('error');
+          setCloudSaveError(
+            quotaMsg ||
+              "Connexion interrompue : une nouvelle tentative automatique aura lieu dès que le réseau sera disponible."
+          );
+        }
+        return false;
+      } finally {
+        inFlightIdsRef.current.delete(evaluation.id);
       }
     },
-    [currentUser]
+    [currentUser, dequeuePendingEvaluation, enqueuePendingEvaluation]
   );
+
+  const flushPendingQueue = useCallback(
+    async (resetRetries = false) => {
+      if (!authReady) return;
+      const queueSnapshot = [...pendingQueueRef.current];
+      if (queueSnapshot.length === 0) return;
+
+      for (const item of queueSnapshot) {
+        if (inFlightIdsRef.current.has(item.id)) continue;
+        if (blockedIdsRef.current.has(item.id)) continue;
+        if (resetRetries) {
+          retryCountsRef.current.delete(item.id);
+        }
+        const attempts = retryCountsRef.current.get(item.id) ?? 0;
+        if (attempts >= MAX_AUTO_RETRIES) continue;
+        await persistEvaluationToCloud(item, auth.currentUser ?? currentUser);
+      }
+    },
+    [authReady, currentUser, persistEvaluationToCloud]
+  );
+
+  // Automatic retry on startup, network recovery, tab visibility, and periodic backoff
+  useEffect(() => {
+    if (!authReady) return;
+    void flushPendingQueue(true);
+  }, [authReady, flushPendingQueue]);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      void flushPendingQueue(true);
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void flushPendingQueue(false);
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [flushPendingQueue]);
+
+  useEffect(() => {
+    if (!authReady || pendingCloudQueue.length === 0) return;
+    const timer = window.setInterval(() => {
+      void flushPendingQueue(false);
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [authReady, pendingCloudQueue.length, flushPendingQueue]);
 
   const handleSubmitEvaluation = () => {
     const completed = computeEvaluation(profile, answers, openResponses);
     setLocalHistory((prev) => {
       const next = [completed, ...prev];
-      try {
-        window.localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      writeStorage(STORAGE_KEYS.HISTORY, next);
       return next;
     });
+    enqueuePendingEvaluation(completed);
+    activeResultIdRef.current = completed.id;
     setActiveResult(completed);
-    setAutoExportPending(true);
+    setAutoExportPending(false);
+    setCloudSaveStatus('saving');
+    setCloudSaveError(null);
     setProfile({ ...DEFAULT_PROFILE });
     setAnswers({});
     setOpenResponses({});
     setCurrentView('results');
     scrollInstantTop();
 
-    void persistEvaluationToCloud(completed, currentUser);
+    const savePromise = persistEvaluationToCloud(
+      completed,
+      auth.currentUser ?? currentUser,
+      { isManualRetry: true }
+    );
+    const maxWaitPromise = new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 1000);
+    });
+
+    void Promise.race([savePromise, maxWaitPromise]).then(() => {
+      if (activeResultIdRef.current === completed.id) {
+        setAutoExportPending(true);
+      }
+    });
   };
 
   const handleSignInGoogle = async () => {
@@ -333,17 +465,20 @@ export default function App() {
   }, []);
 
   const handleViewHistoryEvaluation = (evaluation: CompletedEvaluation) => {
+    activeResultIdRef.current = evaluation.id;
     setActiveResult(evaluation);
     setAutoExportPending(false);
-    setCloudSaveStatus(
-      cloudEvaluations.some((ev) => ev.id === evaluation.id) ? 'saved' : 'idle'
-    );
+    setCloudSaveError(null);
+    const isInCloud = cloudEvaluations.some((ev) => ev.id === evaluation.id);
+    const isPending = pendingCloudQueue.some((ev) => ev.id === evaluation.id);
+    setCloudSaveStatus(isInCloud ? 'saved' : isPending ? 'saving' : 'idle');
     setCurrentView('results');
     scrollInstantTop();
   };
 
   const handleDeleteEvaluation = async (id: string) => {
     setLocalHistory((prev) => prev.filter((item) => item.id !== id));
+    dequeuePendingEvaluation(id);
     if (currentUser && cloudEvaluations.some((ev) => ev.id === id)) {
       try {
         await deleteEvaluationFromFirestore(id);
@@ -404,7 +539,11 @@ export default function App() {
             cloudSaveStatus={cloudSaveStatus}
             cloudErrorMessage={cloudSaveError}
             onAutoExportHandled={handleAutoExportHandled}
-            onSaveToCloud={(ev) => persistEvaluationToCloud(ev)}
+            onSaveToCloud={(ev) =>
+              persistEvaluationToCloud(ev, auth.currentUser ?? currentUser, {
+                isManualRetry: true,
+              })
+            }
             onStartNewEvaluation={handleStartNewEvaluation}
           />
         )}
