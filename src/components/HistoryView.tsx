@@ -13,7 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { formatScore } from '../data/evaluationData';
-import { ADMIN_EMAIL } from '../firebase';
+import { ADMIN_EMAILS, isAdminEmail } from '../firebase';
 import { CompletedEvaluation } from '../types/evaluation';
 import { exportEvaluationsToCsv } from '../utils/csvExport';
 import { setHistoryPassword, verifyHistoryPassword } from '../utils/passwordLock';
@@ -57,8 +57,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   } | null>(null);
 
   const isAdminUser =
-    Boolean(currentUser?.emailVerified) &&
-    currentUser?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    Boolean(currentUser?.emailVerified) && isAdminEmail(currentUser?.email);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -212,7 +211,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                   Compte : {currentUser.email}
                   {isAdminUser
                     ? ' · Accès administrateur (tous les bilans)'
-                    : ` · Compte non administrateur (connectez-vous avec ${ADMIN_EMAIL} pour voir les bilans de tous les responsables)`}
+                    : ` · Compte non administrateur (connectez-vous avec ${ADMIN_EMAILS.join(' ou ')} pour voir les bilans de tous les responsables)`}
                 </p>
               </>
             ) : (

@@ -48,10 +48,39 @@ function readStorage<T>(key: string, fallback: T): T {
   }
 }
 
+function getInitialViewFromUrl(): AppView {
+  try {
+    const hash = window.location.hash.toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    const vue = (params.get('vue') || params.get('view') || '').toLowerCase();
+    if (
+      hash === '#historique' ||
+      hash === '#history' ||
+      vue === 'historique' ||
+      vue === 'history'
+    ) {
+      return 'history';
+    }
+  } catch {
+    // Ignore URL parse errors
+  }
+  return 'intro';
+}
+
 export default function App() {
-  const [currentView, setCurrentView] = useState<AppView>('intro');
+  const [currentView, setCurrentView] = useState<AppView>(getInitialViewFromUrl);
   const [initialScrollSection, setInitialScrollSection] = useState<SectionKey | null>(null);
   const [isHistoryUnlocked, setIsHistoryUnlocked] = useState(false);
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      if (getInitialViewFromUrl() === 'history') {
+        setCurrentView('history');
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
 
   // Firebase Auth & Firestore state
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -176,6 +205,15 @@ export default function App() {
   const handleNavigate = (view: AppView) => {
     setInitialScrollSection(null);
     setCurrentView(view);
+    try {
+      const targetUrl =
+        view === 'history'
+          ? `${window.location.pathname}${window.location.search}#historique`
+          : `${window.location.pathname}${window.location.search}`;
+      window.history.replaceState(null, '', targetUrl);
+    } catch {
+      // Ignore history API errors
+    }
     scrollInstantTop();
   };
 

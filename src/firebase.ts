@@ -9,6 +9,15 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
 export const ADMIN_EMAIL = 'mvondojeff8@gmail.com';
+export const ADMIN_EMAILS: readonly string[] = [
+  'mvondojeff8@gmail.com',
+  'mbondapaul@gmail.com',
+];
+
+export function isAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return ADMIN_EMAILS.includes(email.trim().toLowerCase());
+}
 
 export enum OperationType {
   CREATE = 'create',

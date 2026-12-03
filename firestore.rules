@@ -24,8 +24,15 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true;
     }
 
-    function isBootstrappedAdmin() {
+    function isPrimaryAdmin() {
       return isSignedIn() && request.auth.token.email.lower() == 'mvondojeff8@gmail.com';
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email.lower() == 'mvondojeff8@gmail.com' ||
+        request.auth.token.email.lower() == 'mbondapaul@gmail.com'
+      );
     }
 
     function isAdmin() {
@@ -190,12 +197,12 @@ service cloud.firestore {
     }
 
     match /admins/{adminUid} {
-      allow get: if isBootstrappedAdmin() && isValidId(adminUid);
+      allow get: if isPrimaryAdmin() && isValidId(adminUid);
       allow list: if false;
-      allow create: if isBootstrappedAdmin() && isValidId(adminUid) &&
+      allow create: if isPrimaryAdmin() && isValidId(adminUid) &&
         isValidAdminUser(incoming());
       allow update: if false;
-      allow delete: if isBootstrappedAdmin() && isValidId(adminUid);
+      allow delete: if isPrimaryAdmin() && isValidId(adminUid);
     }
   }
 }

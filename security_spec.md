@@ -5,8 +5,8 @@
 2. Every evaluation document ID MUST match `^[a-zA-Z0-9_-]+$` and stay within `<= 128` characters.
 3. Every evaluation MUST contain strictly the 13 allowed keys, with `createdAt == request.time`, valid numeric score ranges (`totalScore` in `[0, 100]`, `axe1Score` in `[0, 35]`, `axe2Score` in `[0, 30]`, `axe3Score` in `[0, 20]`, `axe4Score` in `[0, 15]`), exact 19-key `answers` map, and bounded `openResponses` map (`10_titres`, `10b_formations`, `O1`, `O2`).
 4. Evaluations are immutable once submitted (`allow update: if false;`) so anonymous or regular users cannot overwrite or alter any existing evaluation.
-5. Reads (`get` and `list`) and `delete` on `/evaluations/{evaluationId}` remain strictly restricted to the verified owner (`authorUid == request.auth.uid`) or verified administrator (`isBootstrappedAdmin()` / `isAdmin()`). Unauthenticated / anonymous visitors CANNOT read, list, or delete any evaluation.
-6. `/admins/{adminUid}` can only be read, created, or deleted by the bootstrapped admin (`mvondojeff8@gmail.com` with `email_verified == true`), preventing self-assigned privilege escalation.
+5. Reads (`get` and `list`) and `delete` on `/evaluations/{evaluationId}` remain strictly restricted to the verified owner (`authorUid == request.auth.uid`) or verified administrators (`mvondojeff8@gmail.com`, `mbondapaul@gmail.com`, or `/admins/{uid}`). Unauthenticated / anonymous visitors CANNOT read, list, or delete any evaluation.
+6. `/admins/{adminUid}` can only be read, created, or deleted by the primary admin (`mvondojeff8@gmail.com` with `email_verified == true`), preventing self-assigned privilege escalation.
 
 ## 2. The "Dirty Dozen" Payloads (Expected: PERMISSION_DENIED)
 1. **Unauthenticated Spoofed UID**: Creating `/evaluations/eval_1` unauthenticated with `authorUid: "some_real_uid"` != `"anonymous"`.

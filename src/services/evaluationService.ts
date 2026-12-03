@@ -16,10 +16,10 @@ import {
   getAppreciationTier,
 } from '../data/evaluationData';
 import {
-  ADMIN_EMAIL,
   OperationType,
   db,
   handleFirestoreError,
+  isAdminEmail,
 } from '../firebase';
 import { AxisScoreSummary, CompletedEvaluation } from '../types/evaluation';
 
@@ -93,8 +93,7 @@ export function subscribeToEvaluations(
   onPermissionError?: (err: unknown) => void
 ): () => void {
   const isAdminUser =
-    Boolean(user.emailVerified) &&
-    user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    Boolean(user.emailVerified) && isAdminEmail(user.email);
 
   const colRef = collection(db, 'evaluations');
   const q = isAdminUser
